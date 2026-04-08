@@ -16,7 +16,7 @@ const revenueData = [
 ];
 
 export default function Dashboard() {
-  const { customers, invoices } = useAppState();
+  const { customers, invoices, prescriptions } = useAppState();
 
   return (
     <div className="space-y-8">
@@ -32,7 +32,7 @@ export default function Dashboard() {
             </Link>
           </Button>
           <Button asChild data-testid="btn-new-invoice">
-            <Link href="/invoices">
+            <Link href="/invoices/new">
               <Plus className="mr-2 h-4 w-4" /> New Invoice
             </Link>
           </Button>
@@ -63,7 +63,7 @@ export default function Dashboard() {
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{MOCK_STATS.activePrescriptions.toLocaleString()}</div>
+            <div className="text-2xl font-bold">{prescriptions.length.toLocaleString()}</div>
             <p className="text-xs text-muted-foreground mt-1">Requires renewal soon: 42</p>
           </CardContent>
         </Card>
@@ -103,7 +103,7 @@ export default function Dashboard() {
             <CardDescription>Monthly revenue for the current year</CardDescription>
           </CardHeader>
           <CardContent className="pl-2">
-            <div className="h-[300px] w-full mt-4">
+            <div className="h-[300px] w-full mt-4 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={revenueData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />

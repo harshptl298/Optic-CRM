@@ -15,8 +15,7 @@ export default function Login() {
   const handleLogin = (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    
-    // Simulate auth delay
+
     setTimeout(() => {
       setIsLoading(false);
       toast({
@@ -29,10 +28,9 @@ export default function Login() {
 
   return (
     <div className="min-h-screen bg-muted/30 flex items-center justify-center p-4 relative overflow-hidden">
-      {/* Decorative background blobs */}
       <div className="absolute top-[-10%] left-[-10%] w-[40%] h-[40%] rounded-full bg-primary/10 blur-3xl opacity-50" />
       <div className="absolute bottom-[-10%] right-[-10%] w-[40%] h-[40%] rounded-full bg-secondary/30 blur-3xl opacity-50" />
-      
+
       <div className="w-full max-w-md animate-in fade-in zoom-in-95 duration-500 z-10 relative">
         <div className="flex flex-col items-center mb-8">
           <div className="h-14 w-14 bg-primary text-primary-foreground rounded-2xl flex items-center justify-center mb-4 shadow-lg shadow-primary/20 ring-4 ring-primary/10">
@@ -69,9 +67,14 @@ export default function Login() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <Label htmlFor="password">Password</Label>
-                  <a href="#" className="text-sm font-medium text-primary hover:underline" tabIndex={-1}>
+                  <button
+                    type="button"
+                    className="text-sm font-medium text-primary hover:underline"
+                    onClick={() => toast({ title: "Password reset", description: "Demo mode keeps the admin login pre-filled, so you can sign in directly." })}
+                    data-testid="button-forgot-password"
+                  >
                     Forgot password?
-                  </a>
+                  </button>
                 </div>
                 <div className="relative">
                   <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />

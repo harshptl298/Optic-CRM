@@ -1,26 +1,45 @@
 import { useState } from "react";
 import { Plus, Search, Filter, MoreHorizontal } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
 import { useAppState } from "@/lib/app-state";
 
 export default function CustomersList() {
   const [search, setSearch] = useState("");
-  const { customers } = useAppState();
+  const [showActiveOnly, setShowActiveOnly] = useState(false);
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
+  const { customers, deleteCustomer } = useAppState();
 
   const filteredCustomers = customers.filter((customer) => {
     const value = search.toLowerCase();
-    return (
+    const matchesSearch =
       customer.fullName.toLowerCase().includes(value) ||
       customer.email.toLowerCase().includes(value) ||
       customer.primaryPhone.toLowerCase().includes(value) ||
-      customer.id.toLowerCase().includes(value)
-    );
+      customer.id.toLowerCase().includes(value);
+
+    const matchesStatus = !showActiveOnly || customer.status === "Active";
+    return matchesSearch && matchesStatus;
   });
+
+  const handleDelete = (customerId: string, fullName: string) => {
+    const confirmed = window.confirm(`Delete ${fullName} and all related prescriptions and invoices?`);
+    if (!confirmed) {
+      return;
+    }
+
+    deleteCustomer(customerId);
+    toast({
+      title: "Customer deleted",
+      description: `${fullName} and related records were removed from the prototype.`,
+    });
+  };
 
   return (
     <div className="space-y-6">
@@ -48,8 +67,14 @@ export default function CustomersList() {
               data-testid="input-search-customers"
             />
           </div>
-          <Button variant="outline" size="sm" className="w-full sm:w-auto" data-testid="button-filter-customers">
-            <Filter className="mr-2 h-4 w-4" /> Filter
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full sm:w-auto"
+            onClick={() => setShowActiveOnly((current) => !current)}
+            data-testid="button-filter-customers"
+          >
+            <Filter className="mr-2 h-4 w-4" /> {showActiveOnly ? "Showing Active" : "Filter Active"}
           </Button>
         </div>
 
@@ -94,8 +119,10 @@ export default function CustomersList() {
                       <DropdownMenuItem asChild>
                         <Link href={`/customers/${customer.id}`}>View Details</Link>
                       </DropdownMenuItem>
-                      <DropdownMenuItem>Edit Customer</DropdownMenuItem>
-                      <DropdownMenuItem className="text-destructive">Delete</DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => setLocation(`/customers/${customer.id}/edit`)}>Edit Customer</DropdownMenuItem>
+                      <DropdownMenuItem className="text-destructive" onClick={() => handleDelete(customer.id, customer.fullName)}>
+                        Delete
+                      </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </TableCell>

@@ -16,6 +16,7 @@ export type Customer = {
   emergencyContact?: string;
   preferredContactMethod: "Phone" | "Email" | "WhatsApp" | "SMS";
   marketingConsent: boolean;
+  internalNotes?: string;
   status: "Active" | "Inactive";
   createdAt: string;
   updatedAt: string;
@@ -120,6 +121,7 @@ export const MOCK_CUSTOMERS: Customer[] = [
     emergencyContact: "Michael Realman · +1 555 999 8888",
     preferredContactMethod: "Phone",
     marketingConsent: true,
+    internalNotes: "Prefers afternoon pickup calls and slimmer acetate frames.",
     status: "Active",
     createdAt: "2023-04-10",
     updatedAt: "2024-02-25",
@@ -140,6 +142,7 @@ export const MOCK_CUSTOMERS: Customer[] = [
     },
     preferredContactMethod: "Email",
     marketingConsent: false,
+    internalNotes: "Often requests invoice copies for reimbursement paperwork.",
     status: "Active",
     createdAt: "2023-06-15",
     updatedAt: "2024-01-11",
@@ -161,6 +164,7 @@ export const MOCK_CUSTOMERS: Customer[] = [
     emergencyContact: "Kamilah Al-Jamil · +44 555 444 1234",
     preferredContactMethod: "WhatsApp",
     marketingConsent: true,
+    internalNotes: "Luxury frame buyer. Usually approves premium coatings.",
     status: "Active",
     createdAt: "2023-09-03",
     updatedAt: "2024-02-05",
@@ -181,6 +185,7 @@ export const MOCK_CUSTOMERS: Customer[] = [
     },
     preferredContactMethod: "SMS",
     marketingConsent: false,
+    internalNotes: "Needs simple pickup reminders and budget-friendly options.",
     status: "Inactive",
     createdAt: "2023-03-01",
     updatedAt: "2023-12-01",

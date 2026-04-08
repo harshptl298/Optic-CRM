@@ -5,11 +5,15 @@ import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Link } from "wouter";
+import { useToast } from "@/hooks/use-toast";
 import { useAppState } from "@/lib/app-state";
+import { downloadInvoicesCsv, printInvoice } from "@/lib/export-utils";
 import { getInvoiceBalance, getInvoicePaidTotal } from "@/lib/mock-data";
 
 export default function InvoicesList() {
   const [search, setSearch] = useState("");
+  const [outstandingOnly, setOutstandingOnly] = useState(false);
+  const { toast } = useToast();
   const { invoices, customers } = useAppState();
 
   const enrichedInvoices = invoices
@@ -19,10 +23,11 @@ export default function InvoicesList() {
     }))
     .filter((invoice) => {
       const value = search.toLowerCase();
-      return (
+      const matchesSearch =
         invoice.invoiceNumber.toLowerCase().includes(value) ||
-        invoice.customer?.fullName.toLowerCase().includes(value)
-      );
+        invoice.customer?.fullName.toLowerCase().includes(value);
+      const matchesOutstanding = !outstandingOnly || getInvoiceBalance(invoice) > 0;
+      return matchesSearch && matchesOutstanding;
     });
 
   return (
@@ -32,8 +37,10 @@ export default function InvoicesList() {
           <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
           <p className="text-muted-foreground mt-1">Manage billing, payments, and detailed visit invoices.</p>
         </div>
-        <Button data-testid="btn-create-invoice">
-          <Plus className="mr-2 h-4 w-4" /> Create Invoice
+        <Button asChild data-testid="btn-create-invoice">
+          <Link href="/invoices/new">
+            <Plus className="mr-2 h-4 w-4" /> Create Invoice
+          </Link>
         </Button>
       </div>
 
@@ -50,10 +57,23 @@ export default function InvoicesList() {
             />
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
-            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" data-testid="button-filter-invoices">
-              <Filter className="mr-2 h-4 w-4" /> Filter
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 sm:flex-none"
+              onClick={() => setOutstandingOnly((current) => !current)}
+              data-testid="button-filter-invoices"
+            >
+              <Filter className="mr-2 h-4 w-4" /> {outstandingOnly ? "Outstanding only" : "All invoices"}
             </Button>
-            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" title="Export to CSV" data-testid="button-export-invoices">
+            <Button
+              variant="outline"
+              size="sm"
+              className="flex-1 sm:flex-none"
+              title="Export to CSV"
+              onClick={() => downloadInvoicesCsv(enrichedInvoices, customers)}
+              data-testid="button-export-invoices"
+            >
               <Download className="h-4 w-4" />
             </Button>
           </div>
@@ -99,7 +119,19 @@ export default function InvoicesList() {
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button variant="ghost" size="icon" title="Print Invoice" data-testid={`button-print-invoice-${invoice.id}`}>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      title="Print Invoice"
+                      onClick={() => {
+                        if (invoice.customer) {
+                          printInvoice(invoice, invoice.customer);
+                        } else {
+                          toast({ title: "Unable to print", description: "Customer details are missing for this invoice." });
+                        }
+                      }}
+                      data-testid={`button-print-invoice-${invoice.id}`}
+                    >
                       <Printer className="h-4 w-4 text-muted-foreground" />
                     </Button>
                     <Button asChild variant="ghost" size="sm" data-testid={`button-view-invoice-${invoice.id}`}>

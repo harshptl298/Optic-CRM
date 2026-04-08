@@ -12,7 +12,10 @@ import Dashboard from "@/pages/dashboard";
 import CustomersList from "@/pages/customers/index";
 import CustomerDetail from "@/pages/customers/[id]";
 import CustomerCreate from "@/pages/customers/new";
+import CustomerEdit from "@/pages/customers/[id]/edit";
+import PrescriptionCreate from "@/pages/customers/[id]/prescriptions/new";
 import InvoicesList from "@/pages/invoices/index";
+import InvoiceCreate from "@/pages/invoices/new";
 import InvoiceDetail from "@/pages/invoices/[id]";
 import Settings from "@/pages/settings/index";
 import AppLayout from "@/components/layout/AppLayout";
@@ -35,6 +38,21 @@ function Router() {
           <CustomerCreate />
         </AppShell>
       </Route>
+      <Route path="/customers/:id/edit">
+        <AppShell>
+          <CustomerEdit />
+        </AppShell>
+      </Route>
+      <Route path="/customers/:id/prescriptions/new">
+        <AppShell>
+          <PrescriptionCreate />
+        </AppShell>
+      </Route>
+      <Route path="/customers/:id/invoices/new">
+        <AppShell>
+          <InvoiceCreate />
+        </AppShell>
+      </Route>
       <Route path="/customers/:id">
         <AppShell>
           <CustomerDetail />
@@ -43,6 +61,11 @@ function Router() {
       <Route path="/customers">
         <AppShell>
           <CustomersList />
+        </AppShell>
+      </Route>
+      <Route path="/invoices/new">
+        <AppShell>
+          <InvoiceCreate />
         </AppShell>
       </Route>
       <Route path="/invoices/:id">

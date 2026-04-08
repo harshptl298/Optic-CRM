@@ -4,11 +4,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { useToast } from "@/hooks/use-toast";
 import { useAppState } from "@/lib/app-state";
+import { downloadInvoiceDocument, printInvoice } from "@/lib/export-utils";
 import { formatCustomerAddress, getInvoiceBalance, getInvoicePaidTotal } from "@/lib/mock-data";
 
 export default function InvoiceDetail() {
   const params = useParams();
+  const { toast } = useToast();
   const { invoices, customers } = useAppState();
   const invoice = invoices.find((item) => item.id === params.id);
   const customer = customers.find((item) => item.id === invoice?.customerId);
@@ -61,11 +64,18 @@ export default function InvoiceDetail() {
           <p className="text-muted-foreground">Complete invoice detail with items, payments, attachment records, and visit notes.</p>
         </div>
         <div className="flex gap-2">
-          <Button variant="outline" data-testid="button-print-invoice-detail">
+          <Button variant="outline" onClick={() => printInvoice(invoice, customer)} data-testid="button-print-invoice-detail">
             <Printer className="mr-2 h-4 w-4" /> Print
           </Button>
-          <Button variant="outline" data-testid="button-export-invoice-detail">
-            <Download className="mr-2 h-4 w-4" /> Export PDF
+          <Button
+            variant="outline"
+            onClick={() => {
+              downloadInvoiceDocument(invoice, customer);
+              toast({ title: "Invoice exported", description: `${invoice.invoiceNumber} was downloaded as a printable document.` });
+            }}
+            data-testid="button-export-invoice-detail"
+          >
+            <Download className="mr-2 h-4 w-4" /> Export
           </Button>
         </div>
       </div>
@@ -148,17 +158,21 @@ export default function InvoiceDetail() {
                   <CardDescription>Multiple and partial payments are tracked here.</CardDescription>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  {invoice.payments.map((payment) => (
-                    <div key={payment.id} className="rounded-xl border bg-muted/20 px-4 py-3">
-                      <div className="flex items-center justify-between gap-3">
-                        <div>
-                          <div className="font-medium capitalize">{payment.paymentMethod}</div>
-                          <div className="text-sm text-muted-foreground">{payment.paymentDate} · {payment.paymentReference || "No reference"}</div>
+                  {invoice.payments.length === 0 ? (
+                    <div className="rounded-xl border bg-muted/20 px-4 py-3 text-sm text-muted-foreground">No payments recorded yet.</div>
+                  ) : (
+                    invoice.payments.map((payment) => (
+                      <div key={payment.id} className="rounded-xl border bg-muted/20 px-4 py-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <div>
+                            <div className="font-medium capitalize">{payment.paymentMethod}</div>
+                            <div className="text-sm text-muted-foreground">{payment.paymentDate} · {payment.paymentReference || "No reference"}</div>
+                          </div>
+                          <div className="font-semibold">${payment.amountPaid.toFixed(2)}</div>
                         </div>
-                        <div className="font-semibold">${payment.amountPaid.toFixed(2)}</div>
                       </div>
-                    </div>
-                  ))}
+                    ))
+                  )}
                 </CardContent>
               </Card>
 
@@ -245,11 +259,15 @@ export default function InvoiceDetail() {
                   Attachments
                 </div>
                 <div className="space-y-2">
-                  {invoice.attachments.map((attachment) => (
-                    <div key={attachment} className="rounded-lg border bg-muted/20 px-3 py-2 text-muted-foreground">
-                      {attachment}
-                    </div>
-                  ))}
+                  {invoice.attachments.length === 0 ? (
+                    <div className="rounded-lg border bg-muted/20 px-3 py-2 text-muted-foreground">No attachments added</div>
+                  ) : (
+                    invoice.attachments.map((attachment) => (
+                      <div key={attachment} className="rounded-lg border bg-muted/20 px-3 py-2 text-muted-foreground">
+                        {attachment}
+                      </div>
+                    ))
+                  )}
                 </div>
               </div>
             </CardContent>

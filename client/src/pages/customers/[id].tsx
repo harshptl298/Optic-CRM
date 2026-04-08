@@ -1,9 +1,10 @@
-import { Link, useParams } from "wouter";
-import { ArrowLeft, Edit, FilePlus, Calendar, Mail, Phone, MapPin, Glasses, MessageSquare, UserCircle, Receipt } from "lucide-react";
+import { Link, useLocation, useParams } from "wouter";
+import { ArrowLeft, Edit, FilePlus, Calendar, Mail, Phone, MapPin, Glasses, MessageSquare, UserCircle, Receipt, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useToast } from "@/hooks/use-toast";
 import { useAppState } from "@/lib/app-state";
 import { formatCustomerAddress, getInvoiceBalance, getInvoicePaidTotal } from "@/lib/mock-data";
 
@@ -20,8 +21,10 @@ function getAge(dob: string) {
 
 export default function CustomerDetail() {
   const params = useParams();
+  const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const id = params.id as string;
-  const { customers, prescriptions, invoices } = useAppState();
+  const { customers, prescriptions, invoices, deleteCustomer } = useAppState();
 
   const customer = customers.find((item) => item.id === id);
   const customerPrescriptions = prescriptions.filter((item) => item.customerId === id);
@@ -37,6 +40,20 @@ export default function CustomerDetail() {
       </div>
     );
   }
+
+  const handleDelete = () => {
+    const confirmed = window.confirm(`Delete ${customer.fullName} and all related prescriptions and invoices?`);
+    if (!confirmed) {
+      return;
+    }
+
+    deleteCustomer(customer.id);
+    toast({
+      title: "Customer deleted",
+      description: `${customer.fullName} and related records were removed from the prototype.`,
+    });
+    setLocation("/customers");
+  };
 
   return (
     <div className="space-y-6">
@@ -62,12 +79,24 @@ export default function CustomerDetail() {
             <p className="text-muted-foreground mt-1">ID: {customer.id} · {getAge(customer.dob)} years old</p>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" data-testid="btn-edit-customer">
-            <Edit className="mr-2 h-4 w-4" /> Edit Profile
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" data-testid="btn-edit-customer">
+            <Link href={`/customers/${customer.id}/edit`}>
+              <Edit className="mr-2 h-4 w-4" /> Edit Profile
+            </Link>
           </Button>
-          <Button data-testid="btn-new-rx">
-            <FilePlus className="mr-2 h-4 w-4" /> New Rx
+          <Button asChild variant="outline" data-testid="btn-new-rx">
+            <Link href={`/customers/${customer.id}/prescriptions/new`}>
+              <FilePlus className="mr-2 h-4 w-4" /> New Rx
+            </Link>
+          </Button>
+          <Button asChild data-testid="btn-new-invoice-customer-detail">
+            <Link href={`/customers/${customer.id}/invoices/new`}>
+              <Receipt className="mr-2 h-4 w-4" /> Create Invoice
+            </Link>
+          </Button>
+          <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={handleDelete} data-testid="btn-delete-customer">
+            <Trash2 className="mr-2 h-4 w-4" /> Delete
           </Button>
         </div>
       </div>
@@ -151,6 +180,10 @@ export default function CustomerDetail() {
                   <p className="text-sm font-medium">Marketing consent</p>
                   <p className="text-sm text-muted-foreground mt-1">{customer.marketingConsent ? "Granted" : "Not granted"}</p>
                 </div>
+                <div className="sm:col-span-2">
+                  <p className="text-sm font-medium">Internal notes</p>
+                  <p className="text-sm text-muted-foreground mt-1 leading-6">{customer.internalNotes || "No internal notes recorded."}</p>
+                </div>
                 <div>
                   <p className="text-sm font-medium">Created</p>
                   <p className="text-sm text-muted-foreground mt-1">{customer.createdAt}</p>
@@ -171,7 +204,9 @@ export default function CustomerDetail() {
                 <Glasses className="h-12 w-12 text-muted-foreground mb-4 opacity-50" />
                 <h3 className="text-lg font-medium">No prescriptions found</h3>
                 <p className="text-muted-foreground mb-4 text-center max-w-sm">There are no prescriptions on file for this patient yet.</p>
-                <Button variant="outline"><FilePlus className="mr-2 h-4 w-4" /> Add first Rx</Button>
+                <Button asChild variant="outline" data-testid="button-add-first-rx">
+                  <Link href={`/customers/${customer.id}/prescriptions/new`}><FilePlus className="mr-2 h-4 w-4" /> Add first Rx</Link>
+                </Button>
               </CardContent>
             </Card>
           ) : (
@@ -244,7 +279,9 @@ export default function CustomerDetail() {
                 <FilePlus className="h-12 w-12 text-muted-foreground mb-4 opacity-50" />
                 <h3 className="text-lg font-medium">No invoices</h3>
                 <p className="text-muted-foreground mb-4 text-center max-w-sm">Create an invoice to bill this customer.</p>
-                <Button variant="outline">Create Invoice</Button>
+                <Button asChild variant="outline" data-testid="button-create-first-invoice">
+                  <Link href={`/customers/${customer.id}/invoices/new`}>Create Invoice</Link>
+                </Button>
               </CardContent>
             </Card>
           ) : (
