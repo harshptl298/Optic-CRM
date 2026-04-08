@@ -13,23 +13,41 @@ import InvoicesList from "@/pages/invoices/index";
 import Settings from "@/pages/settings/index";
 import AppLayout from "@/components/layout/AppLayout";
 
+function AppShell({ children }: { children: React.ReactNode }) {
+  return <AppLayout>{children}</AppLayout>;
+}
+
 function Router() {
   return (
     <Switch>
       <Route path="/login" component={Login} />
-      
-      {/* Protected Routes wrapped in Layout */}
-      <Route path="/:rest*">
-        <AppLayout>
-          <Switch>
-            <Route path="/" component={Dashboard} />
-            <Route path="/customers" component={CustomersList} />
-            <Route path="/customers/:id" component={CustomerDetail} />
-            <Route path="/invoices" component={InvoicesList} />
-            <Route path="/settings" component={Settings} />
-            <Route component={NotFound} />
-          </Switch>
-        </AppLayout>
+      <Route path="/">
+        <AppShell>
+          <Dashboard />
+        </AppShell>
+      </Route>
+      <Route path="/customers">
+        <AppShell>
+          <CustomersList />
+        </AppShell>
+      </Route>
+      <Route path="/customers/:id">
+        <AppShell>
+          <CustomerDetail />
+        </AppShell>
+      </Route>
+      <Route path="/invoices">
+        <AppShell>
+          <InvoicesList />
+        </AppShell>
+      </Route>
+      <Route path="/settings">
+        <AppShell>
+          <Settings />
+        </AppShell>
+      </Route>
+      <Route>
+        <NotFound />
       </Route>
     </Switch>
   );
