@@ -4,26 +4,33 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { MOCK_INVOICES, MOCK_CUSTOMERS } from "@/lib/mock-data";
 import { Link } from "wouter";
+import { useAppState } from "@/lib/app-state";
+import { getInvoiceBalance, getInvoicePaidTotal } from "@/lib/mock-data";
 
 export default function InvoicesList() {
   const [search, setSearch] = useState("");
+  const { invoices, customers } = useAppState();
 
-  const enrichedInvoices = MOCK_INVOICES.map(inv => ({
-    ...inv,
-    customer: MOCK_CUSTOMERS.find(c => c.id === inv.customerId)
-  })).filter(inv => 
-    inv.invoiceNumber.toLowerCase().includes(search.toLowerCase()) ||
-    inv.customer?.fullName.toLowerCase().includes(search.toLowerCase())
-  );
+  const enrichedInvoices = invoices
+    .map((invoice) => ({
+      ...invoice,
+      customer: customers.find((customer) => customer.id === invoice.customerId),
+    }))
+    .filter((invoice) => {
+      const value = search.toLowerCase();
+      return (
+        invoice.invoiceNumber.toLowerCase().includes(value) ||
+        invoice.customer?.fullName.toLowerCase().includes(value)
+      );
+    });
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Invoices</h1>
-          <p className="text-muted-foreground mt-1">Manage billing, payments, and estimates.</p>
+          <p className="text-muted-foreground mt-1">Manage billing, payments, and detailed visit invoices.</p>
         </div>
         <Button data-testid="btn-create-invoice">
           <Plus className="mr-2 h-4 w-4" /> Create Invoice
@@ -43,59 +50,69 @@ export default function InvoicesList() {
             />
           </div>
           <div className="flex gap-2 w-full sm:w-auto">
-            <Button variant="outline" size="sm" className="flex-1 sm:flex-none">
+            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" data-testid="button-filter-invoices">
               <Filter className="mr-2 h-4 w-4" /> Filter
             </Button>
-            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" title="Export to CSV">
+            <Button variant="outline" size="sm" className="flex-1 sm:flex-none" title="Export to CSV" data-testid="button-export-invoices">
               <Download className="h-4 w-4" />
             </Button>
           </div>
         </div>
-        
+
         <Table>
           <TableHeader>
             <TableRow>
               <TableHead>Invoice</TableHead>
               <TableHead>Customer</TableHead>
-              <TableHead>Date</TableHead>
-              <TableHead>Amount</TableHead>
+              <TableHead>Visit date</TableHead>
+              <TableHead>Total</TableHead>
+              <TableHead>Balance</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {enrichedInvoices.map((invoice) => (
-              <TableRow key={invoice.id} className="hover:bg-muted/50 cursor-pointer transition-colors">
+              <TableRow key={invoice.id} className="hover:bg-muted/50 transition-colors">
                 <TableCell className="font-medium">{invoice.invoiceNumber}</TableCell>
                 <TableCell>
-                  <Link href={`/customers/${invoice.customerId}`} className="text-primary hover:underline">
-                    {invoice.customer?.fullName || 'Unknown Customer'}
+                  <Link href={`/customers/${invoice.customerId}`} className="text-primary hover:underline" data-testid={`link-invoice-customer-${invoice.id}`}>
+                    {invoice.customer?.fullName || "Unknown Customer"}
                   </Link>
                 </TableCell>
                 <TableCell>{invoice.visitDate}</TableCell>
                 <TableCell className="font-semibold">${invoice.grandTotal.toFixed(2)}</TableCell>
+                <TableCell>${getInvoiceBalance(invoice).toFixed(2)}</TableCell>
                 <TableCell>
-                  <Badge variant="outline" className={
-                    invoice.status === 'Paid' ? 'text-emerald-700 border-emerald-200 bg-emerald-50' :
-                    invoice.status === 'Draft' ? 'text-slate-700 border-slate-200 bg-slate-50' :
-                    'text-amber-700 border-amber-200 bg-amber-50'
-                  }>
+                  <Badge
+                    variant="outline"
+                    className={
+                      invoice.status === "Paid"
+                        ? "text-emerald-700 border-emerald-200 bg-emerald-50"
+                        : invoice.status === "Draft"
+                          ? "text-slate-700 border-slate-200 bg-slate-50"
+                          : "text-amber-700 border-amber-200 bg-amber-50"
+                    }
+                  >
                     {invoice.status}
                   </Badge>
                 </TableCell>
                 <TableCell className="text-right">
                   <div className="flex justify-end gap-2">
-                    <Button variant="ghost" size="icon" title="Print Invoice">
+                    <Button variant="ghost" size="icon" title="Print Invoice" data-testid={`button-print-invoice-${invoice.id}`}>
                       <Printer className="h-4 w-4 text-muted-foreground" />
                     </Button>
-                    <Button variant="ghost" size="sm">View</Button>
+                    <Button asChild variant="ghost" size="sm" data-testid={`button-view-invoice-${invoice.id}`}>
+                      <Link href={`/invoices/${invoice.id}`}>View</Link>
+                    </Button>
                   </div>
+                  <div className="text-xs text-muted-foreground mt-1">Paid ${getInvoicePaidTotal(invoice).toFixed(2)}</div>
                 </TableCell>
               </TableRow>
             ))}
             {enrichedInvoices.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                   No invoices found.
                 </TableCell>
               </TableRow>
